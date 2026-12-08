@@ -1119,6 +1119,9 @@ class TodoApp(tk.Tk):
         self.reminder_list_btn = tk.Button(self.reminder_bar, relief="flat", padx=8, command=self.show_list_picker)
         self.reminder_list_btn.pack(side="left")
 
+        self.bottom = tk.Frame(self, padx=12, pady=12)
+        self.bottom.pack(side="bottom", fill="x")
+
         self.middle = tk.Frame(self, padx=12)
         self.middle.pack(fill="both", expand=True)
         self.canvas = tk.Canvas(self.middle, highlightthickness=0, height=1)
@@ -1132,8 +1135,6 @@ class TodoApp(tk.Tk):
         self.scroll.pack(side="right", fill="y")
         self.canvas.pack(side="left", fill="both", expand=True)
 
-        self.bottom = tk.Frame(self, padx=12, pady=12)
-        self.bottom.pack(fill="x")
         self.status = tk.Label(self.bottom, anchor="w")
         self.progress = tk.Canvas(self.bottom, width=120, height=10, highlightthickness=0)
         self.delete_btn = tk.Button(self.bottom, text="Delete finished", command=self.delete_finished)
