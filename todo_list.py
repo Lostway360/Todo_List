@@ -37,7 +37,7 @@ PRIORITY_LABELS = {"": "None", "high": "High", "medium": "Medium", "low": "Low"}
 PRIORITY_COLOURS = {"high": "#d32f2f", "medium": "#f57c00", "low": "#388e3c"}
 PRIORITY_RANK = {"high": 0, "medium": 1, "low": 2, "": 3}
 REPEAT_LABELS = {"": "Never", "daily": "Daily", "weekly": "Weekly", "monthly": "Monthly"}
-SORT_OPTIONS = ["Manual order", "Date added", "Alphabetical", "Due date", "Priority"]
+SORT_OPTIONS = ["Manual order", "Date added", "Alphabetical", "Due date", "Priority", "Tag"]
 SHOW_OPTIONS = ["All", "To do", "Finished"]
 ALL_TAGS = "All tags"
 TAG_COLOURS = ["#1e88e5", "#8e24aa", "#00897b", "#d81b60", "#7cb342"]
@@ -528,6 +528,8 @@ class TodoApp(tk.Tk):
             return t["text"].lower()
         if mode == "Due date":
             return (t["due"] is None, t["due"] or "")
+        if mode == "Tag":
+            return (not t["tags"], min((tag.lower() for tag in t["tags"]), default=""))
         return PRIORITY_RANK[t["priority"]]
 
     # ----- changes to tasks -----
@@ -605,6 +607,20 @@ class TodoApp(tk.Tk):
     def outdent(self, todo):
         if todo["parent"]:
             self.update_todo(todo, parent=None)
+
+    def add_sub(self, todo):
+        if todo["parent"]:
+            messagebox.showinfo("Sub-bullet", "Only one level of sub-bullets is allowed.", parent=self)
+            return
+        self.checkpoint()
+        index = self._pos(todo) + 1
+        while index < len(self.todos) and self.todos[index]["parent"] == todo["id"]:
+            index += 1
+        child = new_todo("")
+        child["parent"] = todo["id"]
+        self.todos.insert(index, child)
+        self.save_and_refresh()
+        self.after_idle(lambda: self._edit_label(child))
 
     def edit_tags(self, todo):
         existing = {tag for items in self.data["lists"].values() for t in items for tag in t["tags"]}
@@ -1309,6 +1325,7 @@ class TodoApp(tk.Tk):
 
         tk.Button(row, text="X", width=3, command=lambda t=todo: self.delete_confirm(t)).pack(side="right")
         tk.Button(row, text="Notes", command=lambda t=todo: self.toggle_notes(t)).pack(side="right", padx=(0, 4))
+        tk.Button(row, text="Sub", command=lambda t=todo: self.add_sub(t)).pack(side="right", padx=(0, 4))
         _bind_all_children(row, "<Button-3>", lambda e, t=todo, lbl=text_label: self.show_menu(e, t, lbl))
 
         if todo["id"] in self.notes_open:
@@ -1399,7 +1416,11 @@ class TodoApp(tk.Tk):
             finished["value"] = True
             self._active_edit = None
             new_text = entry.get().strip()
-            if save and new_text and new_text != todo["text"]:
+            if not new_text and not todo["text"]:
+                self.checkpoint()
+                self.todos[:] = [t for t in self.todos if t is not todo]
+                save_data(self.data, self.path)
+            elif save and new_text and new_text != todo["text"]:
                 self.checkpoint()
                 todo["text"] = new_text
                 save_data(self.data, self.path)
