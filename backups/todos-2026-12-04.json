@@ -1,0 +1,123 @@
+{
+  "lists": {
+    "P01": [
+      {
+        "id": "b36c6fc6ed1f4ff0963b857213d374af",
+        "text": "Submit the journal paper",
+        "done": false,
+        "added": "2026-12-03",
+        "due": null,
+        "priority": "",
+        "tags": [],
+        "notes": "",
+        "repeat": "",
+        "done_on": null,
+        "parent": null,
+        "remind_at": null,
+        "reminded": false,
+        "pinned": false,
+        "bullet": "•"
+      }
+    ],
+    "P02": [
+      {
+        "id": 1,
+        "text": "Calculate moment capacity that L-plate provides",
+        "done": true,
+        "added": "2026-12-03",
+        "due": null,
+        "priority": "",
+        "tags": [],
+        "notes": "",
+        "repeat": "",
+        "done_on": null,
+        "parent": null,
+        "remind_at": null,
+        "reminded": false,
+        "pinned": false,
+        "bullet": "•"
+      },
+      {
+        "id": 2,
+        "text": "From SR58, different piles provided capacities.",
+        "done": false,
+        "added": "2026-12-03",
+        "due": "2026-12-08",
+        "priority": "",
+        "tags": [],
+        "notes": "",
+        "repeat": "",
+        "done_on": null,
+        "parent": null,
+        "remind_at": null,
+        "reminded": false,
+        "pinned": false,
+        "bullet": "•"
+      },
+      {
+        "id": 3,
+        "text": "EQC data (Excel) - find vulnerability of houses, damage cost and effective retrofit solution",
+        "done": false,
+        "added": "2026-12-03",
+        "due": null,
+        "priority": "",
+        "tags": [],
+        "notes": "",
+        "repeat": "",
+        "done_on": null,
+        "parent": null,
+        "remind_at": null,
+        "reminded": false,
+        "pinned": false,
+        "bullet": "•"
+      },
+      {
+        "id": 4,
+        "text": "Identify what new experiments are needed",
+        "done": false,
+        "added": "2026-12-03",
+        "due": null,
+        "priority": "",
+        "tags": [],
+        "notes": "",
+        "repeat": "",
+        "done_on": null,
+        "parent": null,
+        "remind_at": null,
+        "reminded": false,
+        "pinned": false,
+        "bullet": "•"
+      }
+    ],
+    "Easyplot": []
+  },
+  "archive": [
+    {
+      "id": "b325330ca73d4401b021104aeb351f0e",
+      "text": "From SR58, different piles provided capacities.",
+      "done": false,
+      "added": "2026-12-03",
+      "due": null,
+      "priority": "",
+      "tags": [],
+      "notes": "",
+      "repeat": "",
+      "done_on": null,
+      "parent": null,
+      "remind_at": null,
+      "reminded": false,
+      "pinned": false,
+      "bullet": "•",
+      "list": "Main",
+      "archived_on": "2026-12-03"
+    }
+  ],
+  "settings": {
+    "current_list": "P02",
+    "theme": "dark",
+    "font_size": "Small",
+    "geometry": "560x398+-570+579",
+    "always_on_top": true,
+    "alpha": 20
+  }
+}

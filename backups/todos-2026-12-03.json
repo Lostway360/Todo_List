@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "text": "Calculate moment capacity that L-plate provides",
+    "done": true,
+    "added": "2026-12-03"
+  },
+  {
+    "id": 2,
+    "text": "From SR58, different piles provided capacities.",
+    "done": false,
+    "added": "2026-12-03"
+  },
+  {
+    "id": 3,
+    "text": "EQC data (Excel) - find vulnerability of houses, damage cost and effective retrofit solution",
+    "done": false,
+    "added": "2026-12-03"
+  },
+  {
+    "id": 4,
+    "text": "Identify what new experiments are needed",
+    "done": false,
+    "added": "2026-12-03"
+  }
+]
