@@ -121,6 +121,7 @@ def new_todo(text, today=None):
         "reminded": False,
         "pinned": False,
         "bullet": BULLET_STYLES[0],
+        "attachments": [],
     }
 
 
@@ -408,6 +409,7 @@ class TodoApp(tk.Tk):
         self.bind_all("<Control-n>", lambda e: self.entry.focus_set())
         self.bind_all("<Control-f>", lambda e: self.search_entry.focus_set())
         self.refresh()
+        self.after_idle(self._enable_file_drop)
         if settings.get("always_on_top"):
             self.update()
             self.topmost_var.set(True)
@@ -483,7 +485,13 @@ class TodoApp(tk.Tk):
         if not done:
             return
         index = self._pos(todo)
-        self.todos.append(self.todos.pop(index))
+        group = [todo] + [t for t in self.todos if t["parent"] == todo["id"]]
+        for child in group[1:]:
+            if not child["done"]:
+                child["done"] = True
+                child["done_on"] = todo["done_on"]
+        ids = {id(t) for t in group}
+        self.todos[:] = [t for t in self.todos if id(t) not in ids] + group
         if todo["repeat"]:
             repeated = new_todo(todo["text"])
             repeated.update(
@@ -607,6 +615,89 @@ class TodoApp(tk.Tk):
     def outdent(self, todo):
         if todo["parent"]:
             self.update_todo(todo, parent=None)
+
+    def _attach_paths(self, todo, paths):
+        new = [p for p in paths if p not in todo["attachments"]]
+        if not new:
+            return
+        self.checkpoint()
+        todo["attachments"].extend(new)
+        self.save_and_refresh()
+
+    def pick_attachments(self, todo):
+        paths = filedialog.askopenfilenames(parent=self, title="Attach files")
+        if paths:
+            self._attach_paths(todo, list(paths))
+
+    def show_attachments(self, anchor, todo):
+        items = [(os.path.basename(p), lambda p=p: self.open_attachment(p)) for p in todo["attachments"]]
+        items += [("sep",), ("Attach more...", lambda: self.pick_attachments(todo))]
+        self.popup_below(anchor, items)
+
+    def open_attachment(self, path):
+        if not os.path.exists(path):
+            messagebox.showerror("Attachment", f"File not found:\n{path}", parent=self)
+            return
+        os.startfile(path)
+
+    def _enable_file_drop(self):
+        """Accept files dragged from Explorer. Tk has no native file drop, so this hooks WM_DROPFILES directly."""
+        if os.name != "nt":
+            return
+        WM_DROPFILES, GWLP_WNDPROC = 0x0233, -4
+        user32, shell32 = ctypes.windll.user32, ctypes.windll.shell32
+        hwnd = int(self.wm_frame(), 16)
+        self._drop_hwnd = hwnd
+
+        class Point(ctypes.Structure):
+            _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
+
+        shell32.DragAcceptFiles(hwnd, True)
+        shell32.DragQueryFileW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_uint]
+        shell32.DragQueryFileW.restype = ctypes.c_uint
+        shell32.DragQueryPoint.argtypes = [ctypes.c_void_p, ctypes.POINTER(Point)]
+        shell32.DragQueryPoint.restype = ctypes.c_int
+        shell32.DragFinish.argtypes = [ctypes.c_void_p]
+        user32.ClientToScreen.argtypes = [ctypes.c_void_p, ctypes.POINTER(Point)]
+        user32.CallWindowProcW.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint,
+                                           ctypes.c_size_t, ctypes.c_ssize_t]
+        user32.CallWindowProcW.restype = ctypes.c_ssize_t
+        get_long = getattr(user32, "GetWindowLongPtrW", None) or user32.GetWindowLongW
+        set_long = getattr(user32, "SetWindowLongPtrW", None) or user32.SetWindowLongW
+        get_long.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        get_long.restype = ctypes.c_ssize_t
+        set_long.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_ssize_t]
+        set_long.restype = ctypes.c_ssize_t
+        old_proc = get_long(hwnd, GWLP_WNDPROC)
+
+        def handle_drop(hdrop):
+            count = shell32.DragQueryFileW(hdrop, 0xFFFFFFFF, None, 0)
+            paths = []
+            for i in range(count):
+                length = shell32.DragQueryFileW(hdrop, i, None, 0)
+                buffer = ctypes.create_unicode_buffer(length + 1)
+                shell32.DragQueryFileW(hdrop, i, buffer, length + 1)
+                paths.append(buffer.value)
+            point = Point()
+            shell32.DragQueryPoint(hdrop, ctypes.byref(point))
+            user32.ClientToScreen(hwnd, ctypes.byref(point))
+            shell32.DragFinish(hdrop)
+            widget = self.winfo_containing(point.x, point.y)
+            while widget is not None and widget not in self.row_frames and widget is not self.list_frame:
+                widget = widget.master
+            if widget is None or widget not in self.row_frames:
+                return
+            self._attach_paths(self.row_items[self.row_frames.index(widget)], paths)
+
+        def wndproc(h, msg, wparam, lparam):
+            if msg == WM_DROPFILES:
+                handle_drop(wparam)
+                return 0
+            return user32.CallWindowProcW(old_proc, h, msg, wparam, lparam)
+
+        self._wndproc = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, ctypes.c_void_p, ctypes.c_uint,
+                                           ctypes.c_size_t, ctypes.c_ssize_t)(wndproc)
+        set_long(hwnd, GWLP_WNDPROC, ctypes.cast(self._wndproc, ctypes.c_void_p).value)
 
     def add_sub(self, todo):
         if todo["parent"]:
@@ -1326,6 +1417,11 @@ class TodoApp(tk.Tk):
         tk.Button(row, text="X", width=3, command=lambda t=todo: self.delete_confirm(t)).pack(side="right")
         tk.Button(row, text="Notes", command=lambda t=todo: self.toggle_notes(t)).pack(side="right", padx=(0, 4))
         tk.Button(row, text="Sub", command=lambda t=todo: self.add_sub(t)).pack(side="right", padx=(0, 4))
+        tk.Button(row, text="Attach", command=lambda t=todo: self.pick_attachments(t)).pack(side="right", padx=(0, 4))
+        if todo["attachments"]:
+            clip = tk.Button(row, text=f"\U0001F4CE {len(todo['attachments'])}", relief="flat")
+            clip.configure(command=lambda t=todo, b=clip: self.show_attachments(b, t))
+            clip.pack(side="right", padx=(0, 4))
         _bind_all_children(row, "<Button-3>", lambda e, t=todo, lbl=text_label: self.show_menu(e, t, lbl))
 
         if todo["id"] in self.notes_open:
